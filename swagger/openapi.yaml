@@ -1,0 +1,340 @@
+
+openapi: 3.0.3
+
+info:
+  title: Order Management API
+  description: |
+    REST API for creating, retrieving, updating and deleting customer orders.
+    Built using Python, Flask and MySQL.
+  version: 1.1.0
+
+servers:
+  - url: http://127.0.0.1:5002
+    description: Local Flask development server
+
+tags:
+  - name: Orders
+    description: Order management operations
+
+paths:
+
+  /orders:
+    get:
+      tags:
+        - Orders
+      summary: Get all orders
+      description: Retrieve all orders stored in the MySQL database.
+      responses:
+        '200':
+          description: List of orders retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+              example:
+                - orderId: 1
+                  customer: Amit
+                  product: Mobile
+                  amount: 65000
+                  status: Processing
+                - orderId: 2
+                  customer: Rohit
+                  product: Laptop
+                  amount: 85000
+                  status: Shipped
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+    post:
+      tags:
+        - Orders
+      summary: Create a new order
+      description: Create an order and save it in MySQL.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequest'
+            example:
+              customer: Abhinav
+              product: Wireless Mouse
+              amount: 1250
+      responses:
+       '201':
+  description: Order created successfully
+  content:
+    application/json:
+      schema:
+        $ref: '#/components/schemas/Order'
+      example:
+        orderId: 3
+        customer: Abhinav
+        product: Wireless Mouse
+        amount: 1250
+        status: Created
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /orders/{order_id}:
+    parameters:
+      - name: order_id
+        in: path
+        required: true
+        description: Unique automatically generated order identifier
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+
+    get:
+      tags:
+        - Orders
+      summary: Get a specific order
+      responses:
+        '200':
+          description: Order retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+    put:
+      tags:
+        - Orders
+      summary: Replace an existing order
+      description: Replace customer, product and amount. Status is optional.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderReplaceRequest'
+            example:
+              customer: Abhinav
+              product: Mechanical Keyboard
+              amount: 3500
+              status: Updated
+      responses:
+        '200':
+          description: Order replaced successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+    patch:
+      tags:
+        - Orders
+      summary: Partially update an order
+      description: Update only the fields supplied in the request.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderUpdate'
+            examples:
+              updateStatus:
+                summary: Update order status
+                value:
+                  status: Delivered
+              updateAmount:
+                summary: Update order amount
+                value:
+                  amount: 2500
+      responses:
+        '200':
+          description: Order updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+    delete:
+      tags:
+        - Orders
+      summary: Delete an order
+      responses:
+        '200':
+          description: Order deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteResponse'
+                example:
+                  message: Order deleted successfully
+                  deletedOrder:
+                  orderId: 3
+                  customer: Abhinav
+                  product: Wireless Mouse
+                  amount: 1250
+                  status: Delivered
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+components:
+
+  schemas:
+
+    OrderRequest:
+      type: object
+      required:
+        - customer
+        - product
+        - amount
+      properties:
+        customer:
+          type: string
+          minLength: 1
+          example: Abhinav
+        product:
+          type: string
+          minLength: 1
+          example: Wireless Mouse
+        amount:
+          type: number
+          exclusiveMinimum: 0
+          example: 1250
+
+    OrderReplaceRequest:
+      type: object
+      required:
+        - customer
+        - product
+        - amount
+      properties:
+        customer:
+          type: string
+          minLength: 1
+          example: Abhinav
+        product:
+          type: string
+          minLength: 1
+          example: Mechanical Keyboard
+        amount:
+          type: number
+          exclusiveMinimum: 0
+          example: 3500
+        status:
+          type: string
+          minLength: 1
+          example: Updated
+
+    OrderUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        customer:
+          type: string
+          minLength: 1
+          example: Abhinav
+        product:
+          type: string
+          minLength: 1
+          example: Wireless Mouse
+        amount:
+          type: number
+          exclusiveMinimum: 0
+          example: 2500
+        status:
+          type: string
+          minLength: 1
+          example: Delivered
+
+    Order:
+      type: object
+      properties:
+        orderId:
+          type: integer
+          example: 1001
+        customer:
+          type: string
+          example: Amit
+        product:
+          type: string
+          example: Mobile
+        amount:
+          type: number
+          example: 65000
+        status:
+          type: string
+          example: Processing
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: string
+          example: Order not found
+
+    DeleteResponse:
+      type: object
+      required:
+        - message
+        - deletedOrder
+      properties:
+        message:
+          type: string
+          example: Order deleted successfully
+        deletedOrder:
+          $ref: '#/components/schemas/Order'
+
+  responses:
+
+    BadRequest:
+      description: Invalid request data
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error: Amount must be a positive number
+
+    NotFound:
+      description: Requested order does not exist
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error: Order not found
+
+    ServerError:
+      description: Internal server or database error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            error: An unexpected server error occurred
